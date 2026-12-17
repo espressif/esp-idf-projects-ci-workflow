@@ -27,6 +27,7 @@ def case(path='app', target='esp32', config='default', markers=('generic',), hos
         is_host_test=host, emulator_marker=emulator,
         apps=[SimpleNamespace(path=path, target=target, config=config)],
         item=SimpleNamespace(nodeid=node or f'{path}/pytest_app.py::test[{target}-{config}]'),
+        is_disabled=None,
     )
 
     result.get_skip_reason_if_not_built = Mock(side_effect=lambda dirs: None if all(
@@ -144,6 +145,13 @@ class TestMatrixTests(unittest.TestCase):
         with patch.dict('sys.modules', {'idf_ci': SimpleNamespace(PytestApp=pytest_app, get_pytest_cases=lambda **kwargs: [multi_app])}):
             self.assertEqual(GENERATOR.collect_test_cases({key()}), [])
             self.assertEqual(GENERATOR.collect_test_cases({key(), key('other', config='special')}), [multi_app])
+
+    def test_disable_test_cases_are_not_planned(self):
+        enabled = case(node='app/pytest_app.py::test[enabled]')
+        disabled = case(node='app/pytest_app.py::test[disabled]')
+        disabled.is_disabled = 'Runner unavailable'
+        with patch.dict('sys.modules', {'idf_ci': SimpleNamespace(PytestApp=pytest_app, get_pytest_cases=lambda **kwargs: [enabled, disabled])}):
+            self.assertEqual(GENERATOR.collect_test_cases({key()}), [enabled])
 
 
 class BuildResultsTests(unittest.TestCase):
