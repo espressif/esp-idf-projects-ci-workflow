@@ -97,7 +97,6 @@ def collect_inventory():
         collect_build_apps, collect_test_apps, group_by_path, process_apps, process_missing_apps,
     )
 
-    os.environ['IDF_CI_INCLUDE_DISABLED_TESTS'] = '1'
     # Capture SDK-supported candidates before the report collector expands the
     # manifest's default targets to include preview targets.
     planned = {AppKey(*app_key(app.app_dir, app.target, app.config_name)): app
