@@ -263,12 +263,17 @@ jobs:
       IDF_TARGET_NAME: ${{ matrix.idf_target }}
     runs-on: ${{ matrix.runner_labels }}
     container:
-      image: ${{ matrix.execution == 'linux' && 'python:3.14-slim-trixie' || 'python:3.11-bookworm' }}
+      # Match the build container for linux host tests so glibc and system
+      # libraries always stay aligned with the SDK image used to compile them.
+      image: ${{ matrix.execution == 'linux' && format('espressif/idf:{0}', inputs.idf_version) || 'python:3.11-bookworm' }}
       options: ${{ matrix.execution != 'linux' && '--privileged' || '' }}
     steps:
-      - name: Ensure Git is available for sparse checkout
+      - name: Prepare test environment
         run: |
-          if ! command -v git >/dev/null 2>&1; then
+          if [ "${{ matrix.execution }}" = "linux" ]; then
+            . "${IDF_PATH}/export.sh"
+            echo "$(dirname "$(command -v python3)")" >> "$GITHUB_PATH"
+          elif ! command -v git >/dev/null 2>&1; then
             apt-get update
             apt-get install -y --no-install-recommends git
           fi
@@ -289,9 +294,9 @@ jobs:
         # changes are safe and warm the cache from previous runs.
         uses: actions/cache@v5
         with:
-          key: test-pip-${{ matrix.execution == 'linux' && 'py3.14' || 'py3.11' }}-${{ hashFiles('.github/ci-source/.github/actions/ci-tools/requirements.txt') }}
+          key: test-pip-${{ matrix.execution == 'linux' && inputs.idf_version || 'py3.11' }}-${{ hashFiles('.github/ci-source/.github/actions/ci-tools/requirements.txt') }}
           path: ~/.cache/pip
-          restore-keys: test-pip-${{ matrix.execution == 'linux' && 'py3.14' || 'py3.11' }}-
+          restore-keys: test-pip-${{ matrix.execution == 'linux' && inputs.idf_version || 'py3.11' }}-
       - name: Install Python packages
         env:
           PIP_EXTRA_INDEX_URL: https://dl.espressif.com/pypi/
