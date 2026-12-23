@@ -18,7 +18,12 @@ def collect_test_cases(eligible_apps):
     cases = get_pytest_cases(target='all', marker_expr='', additional_args=['--suppress-no-test-exit-code'])
     selected = []
     for case in cases:
-        if case.apps and not case.get_skip_reason_if_not_built(eligible_apps):
+        # idf-ci keeps `disable_test` cases while collecting and deselects them
+        # only in the worker run, so they must not be planned here.
+        disabled = case.is_disabled
+        if disabled:
+            print(f'Excluding {case.item.nodeid}: {disabled}')
+        elif case.apps and not case.get_skip_reason_if_not_built(eligible_apps):
             selected.append(case)
         else:
             print(f'Excluding {case.item.nodeid}: application/configuration not successfully built or testing disabled by manifest')
